@@ -7,3 +7,11 @@
 The tag preserves `manifests/terminal-bundle.tar.gz` and
 `manifests/terminal-evidence.json`. The frozen bundle remains historical and is
 not reusable authorization. Original remote backups remain retained.
+
+## November 23, 2026 service alias withdrawal
+
+W-348 removed one A/AAAA service alias through the fleet DNS procedure. Both
+nodes accepted installed zone SHA-256
+`2df1be44a9ea39a35df1e75db16d72a4138b4ab3048fdc7bcf58bd7ff1a959dc`.
+The workstation resolver returned NXDOMAIN for the withdrawn name and retained
+the monitoring dashboard's A and AAAA records.
