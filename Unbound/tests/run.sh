@@ -88,4 +88,6 @@ fi
 
 PYTHONDONTWRITEBYTECODE=1 python3 "$unbound_root/tests/test_host_records.py"
 
+PYTHONDONTWRITEBYTECODE=1 python3 "$unbound_root/tests/test_local_zone_baseline.py"
+
 printf 'All repository tests passed.\n'
