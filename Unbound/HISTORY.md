@@ -1,5 +1,44 @@
 # Unbound deployment history
 
+## 2026-12-01 — Primary NTP IPv6 DNS correction completed
+
+The [approved operation](/home/aaron/code/.local-evidence/homelab-dns/current/phase4-ntp-aaaa-20261201-v1/outcome.md) published the exact AAAA/PTR addition
+on .54 then .53 with native validation and full Unbound/Pi-hole restarts. Paired
+service, resolver, linked-VIP and ordinary workstation dual-stack DNS checks passed.
+An intermediate generic dig failure converged within the approved bounded gate;
+its query/cause remain unestablished and retained. Original zone bytes/metadata
+remain in protected per-node backups; rollback was not needed or exercised.
+Operation consumed. P4-W-023 is resolved; fresh Webmin/foundation continuation
+and its acceptance remain separate. No Webmin startup or Kuma change occurred.
+
+## 2026-12-01 — Primary NTP IPv6 DNS execution review sealed
+
+Completed effective-configuration, per-node publication/recovery and resolver bindings
+for [the DNS-owner review](/home/aaron/code/.local-evidence/homelab-dns/current/phase4-ntp-aaaa-20261201-v1/review.md). Thirteen archive members and four
+tracked owner executables verify; 42 existing tests pass. Both installed parsers
+accepted the full expanded candidate; six reverse node/VIP observations agree on
+the absent PTR. Source retrieval succeeded and no longer blocks preparation.
+The 90-minute proposal retains both full DNS restarts, paired linked-VIP health,
+exact rollback and a separate downstream-cache hold. Sealed/unexecuted; execution
+approval and live/consumer acceptance remain pending. No DNS writes/restarts,
+Webmin startup or foundation replay occurred.
+
+## 2026-12-01 — DNS effective configuration binding
+
+Both DNS-node include graphs, protected metadata and installed binary identities were captured with the unchanged DNS-owner collector. Full expanded AAAA/PTR candidates passed both native Unbound parsers without target writes or restarts. Evidence: `phase4-ntp-aaaa-preparation-20261201-v1/effective-binding.json` in private DNS evidence. Review remains unsealed: exact remaining owner-command inspection was interrupted by tool-output compression markers; transaction/query/recovery assembly and provenance/integrity checks remain. No DNS execution authority was inferred.
+
+## December 1, 2026 — NTP primary IPv6 record preparation
+
+Read-only inspection confirmed both local-zone authorities lack the primary
+NTP AAAA and ULA PTR. Both Pi-hole nodes and the dual-stack DNS VIP agree on
+forward answers; service health and coherent linked VIP ownership passed.
+A candidate adds only that AAAA/PTR pair against identical captured node bytes.
+Both installed Unbound parsers accept the candidate and exact rollback fragment;
+no file publication or restart occurred. The repository mirror also regained
+the already-deployed ntpviz A/AAAA records that it had omitted. Effective include
+binding, expanded validation and the owner execution seal remain preparation
+work. Phase 4 P4-W-023 owns the acceptance follow-up.
+
 | Operation | Result | Annotated terminal tag | Definition commit |
 | --- | --- | --- | --- |
 | Nautobot host DNS, September 21, 2026 | Accepted; exact forward/reverse answers, per-node Pi-hole restarts verified | `nautobot-host-dns-20260921-accepted` | `7ce19330bd1949589c1584514c7795c3ae0d6c22` |
