@@ -166,8 +166,8 @@ def ntp_candidate(raw):
             if 'IN' not in fields or fields.index('IN') not in (1, 2) or fields[fields.index('IN')+1:fields.index('IN')+2] not in (
                     ['A'], ['AAAA'], ['CNAME'], ['PTR'], ['SRV'], ['MX'], ['NS']):
                 raise ValueError('unsupported local record type; no full fragment export')
-            if NAME in fields:
-                if len(fields) != 4 or fields[0] != NAME or fields[1] != 'IN' or fields[2] not in ('A', 'AAAA'):
+            if fields[0] == NAME:
+                if len(fields) != 4 or fields[1] != 'IN' or fields[2] not in ('A', 'AAAA'):
                     raise ValueError('unexpected NTP forward record form')
                 forward.setdefault(fields[2], []).append(fields[3])
         elif ptr:

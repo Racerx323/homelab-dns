@@ -173,7 +173,7 @@ def check_dns(check, allowed_servers, timeout=20):
     if (not isinstance(argv, list) or len(argv) != 6 or argv[0] != '/usr/bin/dig'
             or argv[1] not in {'@'+a for a in allowed_servers}
             or argv[2] != '-p' or argv[3] not in ('53', '5335')
-            or argv[5] not in ('A', 'AAAA', 'PTR') or not argv[4].endswith('.')
+            or argv[5] not in ('A', 'AAAA', 'PTR', 'SRV') or not argv[4].endswith('.')
             or not re.fullmatch(r'[a-zA-Z0-9_.-]{1,254}', argv[4])
             or expected.get('rcode') not in ('NOERROR', 'NXDOMAIN')):
         raise RuntimeError('invalid_dns_check')
@@ -185,9 +185,19 @@ def check_dns(check, allowed_servers, timeout=20):
         if not line or line.startswith(';'):
             continue
         fields = line.split()
-        if len(fields) != 5 or fields[2] != 'IN' or not fields[1].isdigit():
+        if len(fields) < 5 or fields[2:4] != ['IN', argv[5]] or not fields[1].isdigit():
             raise RuntimeError('invalid_dns_answer')
-        owner, _, _, kind, value = fields
+        owner, _, _, kind, *data = fields
+        if kind == 'SRV':
+            if (len(data) != 4 or not data[3].endswith('.')
+                    or any(not token.isascii() or not token.isdecimal() or int(token) > 65535
+                           for token in data[:3])):
+                raise RuntimeError('invalid_dns_answer')
+            value = ' '.join(data)
+        elif len(data) == 1:
+            value = data[0]
+        else:
+            raise RuntimeError('invalid_dns_answer')
         if kind in ('A', 'AAAA'):
             value = str(ipaddress.ip_address(value))
         else:

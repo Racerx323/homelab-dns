@@ -366,3 +366,27 @@ previous revision's result. No production target was contacted; no live DNS
 file, service, synchronization job, Caddy or Keepalived configuration changed.
 The [qualification report](zone-transaction-qualification.md) defines exact
 coverage/limits and the next sealing handoff.
+
+## Phase 5 resolver coverage through December 6
+
+The table maps each frozen final query set to the successful paired gate for its
+deployment. Dates are the latest matching gate in those two deployments. Each
+direct-node row covers Pi-hole port 53 over its IPv4 and ULA addresses and
+Unbound on both local loopbacks at port 5335. VIP rows cover port 53. The ULA
+prefix is `fd36:5aa8:6971:1::/64`.
+
+| Resolver answering | ntp A / AAAA | ntp IPv4 / IPv6 PTR | ntp1 A / AAAA | ntp1 IPv4 / IPv6 PTR | Unicast NTP SRV |
+| --- | --- | --- | --- | --- | --- |
+| Primary 10.1.0.53 / ::53 | Dec 1 | Dec 1 | Dec 1 | Oct 21 | Dec 6 NXDOMAIN |
+| Secondary 10.1.0.54 / ::54 | Dec 1 | Dec 1 | Dec 1 | Oct 21 | Dec 6 NXDOMAIN |
+| IPv4 VIP 10.1.0.55 | Dec 1 | Dec 1 | Dec 1 | Oct 21 | Dec 6 NXDOMAIN |
+| IPv6 VIP fd36:5aa8:6971:1::55 | Dec 1 | Dec 1 | Dec 1 | Oct 21 | Dec 6 NXDOMAIN |
+
+The forward pairs returned .50 / ::50 for ntp and .51 / ::51 for ntp1.
+The corresponding reverse queries returned the canonical names under
+local.theama.co. The VIPs were sampled on the primary. The October and December
+gates establish dated answers; neither operation exercised forced DNS failover.
+[Peer gate](/home/aaron/code/.local-evidence/homelab-dns/current/ntp1-dns-deployment-20261020-v1/outcome.md) ·
+[Replacement gate](/home/aaron/code/.local-evidence/homelab-dns/current/phase4-ntp-aaaa-20261201-v1/outcome.md)
+
+All six port-53 endpoints returned NXDOMAIN for the unicast NTP SRV query at 13:22 CST on December 6. After staged publication on .54 and .53, all six returned the two expected UDP/123 targets at 14:16:09 CST. Both nodes passed forward and reverse checks. Aaron accepted direct checks on each resolver and both active DNS VIPs as sufficient for this record change. [Production outcome](/home/aaron/code/.local-evidence/homelab-dns/current/phase5-ntp-srv-20261206-v1/outcome.md)

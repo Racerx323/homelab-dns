@@ -39,6 +39,23 @@ def checks():
     return [copy.deepcopy(CHECK), dict(copy.deepcopy(CHECK), argv=['/usr/bin/dig', '@::1', '-p', '5335', 'ntp1.local.theama.co.', 'A'])]
 
 
+class SrvChecks(unittest.TestCase):
+    def test_requires_both_exact_srv_targets(self):
+        name = '_ntp._udp.local.theama.co.'
+        targets = ['0 50 123 ntp.local.theama.co.', '0 50 123 ntp1.local.theama.co.']
+        check = {'argv': ['/usr/bin/dig', '@::1', '-p', '5335', name, 'SRV'],
+                 'expected': {'rcode': 'NOERROR', 'answers': [[name, 'SRV', t] for t in targets]}}
+        header = ';; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 1'
+        for records in (targets[::-1], targets[:1], [targets[0], targets[1].replace('123', '124')]):
+            response = '\n'.join([header, *(f'{name} 180 IN SRV {t}' for t in records)])
+            with self.subTest(records=records), patch.object(m, 'command', return_value=response):
+                if records == targets[::-1]:
+                    m.check_dns(check, {'::1'})
+                else:
+                    with self.assertRaisesRegex(RuntimeError, 'dns_answer_or_rcode_mismatch'):
+                        m.check_dns(check, {'::1'})
+
+
 class Files(unittest.TestCase):
     def test_atomic_install_and_directory_fsync(self):
         with tempfile.TemporaryDirectory() as folder:
