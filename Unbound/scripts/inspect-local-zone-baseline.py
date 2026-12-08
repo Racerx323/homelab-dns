@@ -33,7 +33,7 @@ def command(argv):
         raise ValueError('read-only command failed or exceeded bound')
 
 
-def collect(helper, expected):
+def collect(helper, expected, names=NAMES):
     before = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
     actual = socket.gethostname().split('.')[0]
     emit('identity', {'hostname':actual,'boot_id':before})
@@ -54,7 +54,7 @@ def collect(helper, expected):
     command(['/usr/bin/systemctl','show','unbound.service','pihole-FTL.service','keepalived.service','caddy.service',
              '--property=Id,LoadState,ActiveState,SubState,MainPID,InvocationID,Result'])
     for address,port in [('127.0.0.1','5335'),('::1','5335'),*((a,'53') for a in HOSTS[expected])]:
-        for name in NAMES:
+        for name in names:
             for kind in ('A','AAAA'):
                 command(['/usr/bin/dig','@'+address,'-p',port,name,kind,'+time=2','+tries=1',
                          '+ignore','+nosearch','+nocookie','+noall','+comments','+answer'])
@@ -97,7 +97,7 @@ def main():
     payload=("import types\n__name__='zone_capture'\n"+
              "scope={'__name__':'zone_helpers'}\nexec(compile("+repr((root/'helper.py').read_bytes())+",'helper.py','exec'),scope)\n"+
              "exec(compile("+repr((root/'worker.py').read_bytes())+",'worker.py','exec'))\n"+
-             "collect(types.SimpleNamespace(**scope),"+repr(target['hostname'])+")\n").encode()
+             "collect(types.SimpleNamespace(**scope),"+repr(target['hostname'])+","+repr(target.get('names', NAMES))+")\n").encode()
     options=['BatchMode=yes','StrictHostKeyChecking=yes','HostKeyAlgorithms=ssh-ed25519',
              'UpdateHostKeys=no','ProxyCommand=none','ProxyJump=none','ControlMaster=no',
              'ControlPath=none','ClearAllForwardings=yes','ForwardAgent=no','ForwardX11=no',

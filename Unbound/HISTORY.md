@@ -1,5 +1,14 @@
 # Unbound deployment history
 
+## December 7 Nautobot proxy DNS publication
+
+Both resolvers accepted the Nautobot A and AAAA records for the proxy VIPs.
+The approved transaction updated .54 before .53 and passed all five phases.
+The final paired gate verified the new answers, canonical proxy PTRs,
+control records, services and linked VIP ownership. Both original fragments
+remain in /var/backups/nautobot-dns-publication-20261207-v1 on their respective nodes.
+The accepted fragment SHA-256 is `451d8494f03cb00d06652771ce4047f155f7448b8008a050178327daeb2c2ddc`.
+
 ## 2026-12-01 — Primary NTP IPv6 DNS correction completed
 
 The [approved operation](/home/aaron/code/.local-evidence/homelab-dns/current/phase4-ntp-aaaa-20261201-v1/outcome.md) published the exact AAAA/PTR addition
