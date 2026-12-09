@@ -20,8 +20,16 @@ does not encrypt the password at rest. Root can still read the secret.
 ## Fleet default route
 
 The owner template selects `account default: apprise`, the Mailrise account at
-`mailrise.local.theama.co:8025`. Root and unmatched local-recipient aliases use
-`notify@mailrise.xyz`. Mailgun remains available by explicit `--account=mailgun`
+`mailrise.local.theama.co:8025`. The fleet sender is `%H@local.theama.co`, expanded by msmtp on each host.
+Send reports to `notify@mailrise.xyz` and failures to `notify.failure@mailrise.xyz`.
+Deploy the [fleet account](../configs/msmtprc) and [aliases](../configs/msmtp_aliases)
+together. The root alias receives failures. Other unmatched local addresses
+use the report route. A job with an explicit recipient must select its own route:
+for needrestart, configure `RECIPIENT=notify@mailrise.xyz` and
+`MAILTO=notify.failure@mailrise.xyz` in cron, and check the reporter’s own failure
+branch. Inspect active assignments and run `msmtp --pretend ADDRESS </dev/null`
+for each recipient as the sending user. Verify the default endpoint, expanded
+sender and unauthenticated LAN route without sending a message. Mailgun remains available by explicit `--account=mailgun`
 selection for external email; changing its password does not change the default
 account. Existing host defaults must be inspected before migration. Repository
 configuration is desired state, not evidence that any host has been changed.

@@ -54,9 +54,9 @@ Do not infer live audit authorization from the earlier single-host repair.
    distinguish email delivery from Apprise notification delivery.
 
 4. Resolve account-selection/alias interactions before deployment. The repository desired default is the `apprise` account pointing to Mailrise;
-   `root` and unmatched local-recipient aliases use `notify@mailrise.xyz`.
-   This was selected by Aaron on November 10, 2026; it is not a fleet deployment
-   claim. A recipient alias does not select an SMTP account. Inspect existing
+   use `%H@local.theama.co` for the sender, `notify@mailrise.xyz` for reports
+   and `notify.failure@mailrise.xyz` for failures. Route root to the failure
+   address and other unmatched local recipients to the report address. A recipient alias does not select an SMTP account. Inspect existing
    hosts for older Mailgun defaults before migration. External email must select
    `mailgun` explicitly; preserve that account and its protected secret reference.
    Establish and verify each consumer's effective route, including per-user
