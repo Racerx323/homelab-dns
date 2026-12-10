@@ -1,0 +1,35 @@
+# config.yml
+
+# Global trace settings
+trace:
+  verbose: true  # Set to true for more detailed logging
+
+# Define pipelines to process DNS traffic
+pipelines:
+  - name: unix_socket_to_file  # A descriptive name for this pipeline
+    dnstap:
+      # Configure the DNStap collector to listen on a Unix socket
+      listen-ip: ""  # Leave empty for Unix socket
+      listen-port: 0  # Leave as 0 for Unix socket
+      unix-socket-path: "/var/run/dnscollector/dnscollector.sock"  # Path for the Unix socket
+      # Optional: set file permissions for the socket
+      unix-socket-mode: "0755"
+
+      # Routing policy: forward incoming data to the 'file_logger'
+      routing-policy:
+        forward: [file_logger]
+
+  - name: file_logger  # A descriptive name for this logger
+    logfile:
+      # Enable the file logger
+      enable: true
+      # Specify the format as text
+      format: text
+      # Path to your log file
+      file-path: "/var/log/dnscollector.log"
+      # Optional: Max size of the log file before rotation (e.g., 100MB)
+      file-max-size: 100M
+      # Optional: Number of old log files to keep
+      file-max-backups: 5
+      # Optional: Compress old log files
+      file-compress: true

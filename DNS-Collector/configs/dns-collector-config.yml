@@ -1,0 +1,41 @@
+# This configures DNS traffic monitoring through a DNSTap unix socket
+# and logs the DNS queries to a local text file.
+
+global:
+  trace:
+    # If turned on, debug messages are printed in the standard output
+    # Set to true for detailed DNS-collector operational debugging
+    # Must be set to 'true' for -test-config to report success
+    verbose: true
+
+pipelines:
+  # Read DNSTap stream from a UNIX socket
+  - name: tap_unix
+    dnstap:
+      # Configure the DNStap collector to listen on a Unix socket
+      listen-ip: ""  # Leave empty for Unix socket
+      listen-port: 0  # Leave as 0 for Unix socket
+      # Ensure this sock-path matches the DNSTap output socket configured
+      # in your DNS server
+      sock-path: "$DNSTAP_SOCKET_PATH"
+
+    routing-policy:
+      # Forward to the local file logger
+      forward: [log_to_file]
+
+  # Logs DNS messages to a local text file
+  - name: log_to_file
+    logfile:
+      # Ensure the user running dns-collector has write permissions to this path and file.
+      file-path: "$LOG_FILE_PATH"
+      mode: text
+      text-format: "timestamp-rfc3339ns identity operation rcode queryip qname qtype latency"
+      chan-buffer-size: 0  # 0 might mean no buffering or a small default.
+      # For high-volume environments, a small buffer (e.g., 256 or 512)
+      # can sometimes improve performance by batching writes.
+      # Test to see if this meets your performance needs.
+      max-size: 50
+      max-files: 5
+      max-batch-size: 65536
+      flush-interval: 1
+      compress: true

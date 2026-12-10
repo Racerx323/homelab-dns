@@ -1,7 +1,0 @@
-# Location /etc/aliases
-
-# Send root to
-root: notify.failure@mailrise.xyz
-
-# Send other local recipients through the fleet notification route
-default: notify@mailrise.xyz

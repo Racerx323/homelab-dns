@@ -71,12 +71,13 @@ This setup assumes two identical nodes (physical or virtual) for redundancy. Eac
 
 ## Setup Guide
 
-*This guide assumes you will store your configuration files in this repository. You should create directories like `unbound/` and `keepalived/` to hold the respective configuration files.*
+This repository contains the Unbound and Pi-hole sources. The server configuration repository contains the Keepalived configuration and fleet msmtp files.
 
 1. **Clone Repository**: Clone this repository to a local machine to manage your configurations.
 
     ```sh
-    git clone https://github.com/your-username/homelab-dns.git
+    git clone https://github.com/Racerx323/homelab-server-configs.git
+    git clone https://github.com/Racerx323/homelab-dns.git
     cd homelab-dns
     ```
 
@@ -103,7 +104,7 @@ This setup assumes two identical nodes (physical or virtual) for redundancy. Eac
     - In the "Upstream DNS Servers" section, add `127.0.0.1#5335` as the **Custom 1 (IPv4)** upstream. This points Pi-Hole to your local Unbound instance.
     - Click "Save". Do this on both Pi-Hole instances.
 
-5. **Configure Keepalived**:
+5. **Configure Keepalived** using the [dual-stack runbook](https://github.com/Racerx323/homelab-server-configs/blob/main/Keepalived/docs/keepalived-dual-stack-runbook.md):
     - You will need two versions of `keepalived.conf`, one for the master and one for the backup.
     - Customize your configuration files, replacing placeholders like `[INTERFACE]`, `[ROUTER_ID]`, `[PRIORITY]`, `[AUTH_PASS]`, and `[VIRTUAL_IP]`. The master should have a higher priority (e.g., 101) than the backup (e.g., 100).
     - Copy the appropriate `keepalived.conf` to `/etc/keepalived/keepalived.conf` on each server.
