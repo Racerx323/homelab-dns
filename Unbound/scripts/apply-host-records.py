@@ -85,6 +85,50 @@ def verify_file(path, digest):
     return raw
 
 
+EXECUTABLE_LIMIT = 32 * 1024 * 1024
+
+
+def verify_executable(record):
+    """Check a sealed executable without materializing it in memory."""
+    path = Path(record['path'])
+    expected = record.get('size')
+    label = path.name if re.fullmatch(r'[A-Za-z0-9._-]{1,64}', path.name) else 'unknown'
+
+    def reject(reason, observed=-1):
+        bound = expected if type(expected) is int and 0 <= expected <= 2**63-1 else -1
+        raise RuntimeError(f'executable_check: {label} {reason} expected={bound} observed={observed}')
+
+    if type(expected) is not int or not 0 < expected <= EXECUTABLE_LIMIT:
+        reject('size_policy')
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, 'rb', buffering=0) as stream:
+            start = os.fstat(fd)
+            if not stat.S_ISREG(start.st_mode) or not start.st_mode & 0o111:
+                reject('type_or_mode', start.st_size)
+            if start.st_size != expected:
+                reject('size', start.st_size)
+            digest = hashlib.sha256()
+            remaining = expected
+            while remaining:
+                chunk = stream.read(min(65536, remaining))
+                if not chunk:
+                    reject('short_read', expected - remaining)
+                digest.update(chunk)
+                remaining -= len(chunk)
+            if stream.read(1):
+                reject('growth', os.fstat(fd).st_size)
+            end = os.fstat(fd)
+            current = path.lstat()
+    except OSError as error:
+        reject('io', error.errno or -1)
+    keys = ('st_dev', 'st_ino', 'st_size', 'st_mtime_ns', 'st_ctime_ns', 'st_uid', 'st_gid', 'st_mode')
+    if any(getattr(start, key) != getattr(sample, key) for sample in (end, current) for key in keys):
+        reject('identity', current.st_size)
+    if digest.hexdigest() != record['sha256']:
+        reject('checksum', current.st_size)
+
+
 def journal_cursor(text):
     cursors = [line[len('-- cursor: '):] for line in text.splitlines() if line.startswith('-- cursor: ')]
     if len(cursors) != 1 or not cursors[0]:
@@ -152,8 +196,23 @@ def cluster_gate(rows, required_vips=None):
     return rows[0]['hostname'] if owners[0] else rows[1]['hostname']
 
 
+def verified_restart(unit, argv, restoring):
+    def invocation():
+        return command(['systemctl', 'show', unit, '-p', 'InvocationID', '--value']).strip()
+
+    before = invocation()
+    if before and not re.fullmatch('[0-9a-f]{32}', before):
+        raise RuntimeError('invalid_prior_invocation: '+unit)
+    event('restart_begin', unit=unit, restoring=restoring, previous=before)
+    command(argv)
+    after = invocation()
+    event('restart_returned', unit=unit, restoring=restoring, status=0, current=after)
+    if not re.fullmatch('[0-9a-f]{32}', after) or after in (before, '0'*32):
+        raise RuntimeError('new_service_invocation_required: '+unit)
+
+
 def restart_services(node, restoring=False):
-    command(['systemctl', 'restart', 'unbound.service'])
+    verified_restart('unbound.service', ['systemctl', 'restart', 'unbound.service'], restoring)
     # Establish resolver health before restarting its Pi-hole consumer.
     raw = command(['systemctl', 'show', 'unbound', '-p', 'ActiveState,SubState,MainPID,Result'])
     state = dict(line.split('=', 1) for line in raw.splitlines() if '=' in line)
@@ -164,7 +223,7 @@ def restart_services(node, restoring=False):
     for check in checks:
         if check['argv'][1] in ('@127.0.0.1', '@::1'):
             check_dns(check, {'127.0.0.1', '::1'})
-    command(['/usr/local/bin/pihole', 'restartdns'])
+    verified_restart('pihole-FTL.service', ['/usr/local/bin/pihole', 'restartdns'], restoring)
     return health(node, settle=True)
 
 
@@ -320,7 +379,7 @@ def transaction(payload):
         node['boot_id'] = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
     require_boot(node)
     for _, binary in node['binaries'].items():
-        verify_file(binary['path'], binary['sha256'])
+        verify_executable(binary)
     actual = {str(p) for p in Path('/etc/unbound/unbound.conf.d').glob('*.conf')} | {'/etc/unbound/unbound.conf'}
     if actual != set(node['files']):
         raise RuntimeError('include_set_changed')

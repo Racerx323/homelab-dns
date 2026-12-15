@@ -82,6 +82,53 @@ class Files(unittest.TestCase):
                 with self.assertRaises(OSError): m.install(p, b'new', os.getuid(), os.getgid(), 0o600)
             self.assertEqual(p.read_bytes(), b'new')
 
+    def test_large_executable_streamed_without_raising_config_limit(self):
+        with tempfile.TemporaryDirectory() as folder:
+            p = Path(folder)/'pihole-FTL'
+            with p.open('wb') as stream:
+                stream.truncate(20475288)
+            p.chmod(0o755)
+            with p.open('rb') as stream:
+                digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+            record = dict(path=str(p), size=p.stat().st_size, sha256=digest)
+            m.verify_executable(record)
+            with self.assertRaisesRegex(RuntimeError, 'unsafe_file'):
+                m.verify_file(p, digest)
+            for size in (None, True, 0, m.EXECUTABLE_LIMIT + 1):
+                with self.assertRaisesRegex(RuntimeError, 'size_policy'):
+                    m.verify_executable(dict(record, size=size))
+            with self.assertRaisesRegex(RuntimeError, 'size expected=20475287 observed=20475288') as error:
+                m.verify_executable(dict(record, size=record['size']-1))
+            detail = v.snapshot_failure('secondary', 'command-exit', 1,
+                stderr=('private context\nRuntimeError: '+str(error.exception)+'\n').encode())
+            self.assertIn('pihole-FTL size expected=20475287 observed=20475288', str(detail))
+            self.assertNotIn('private context', str(detail))
+            self.assertNotIn(folder, str(detail))
+            with p.open('r+b') as stream:
+                stream.seek(-1, 2)
+                stream.write(b'x')
+            with self.assertRaisesRegex(RuntimeError, 'checksum'):
+                m.verify_executable(record)
+
+    def test_executable_path_replacement_and_link_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            p = Path(folder)/'dig'
+            other = Path(folder)/'other'
+            for f in (p, other):
+                f.write_bytes(b'file')
+                f.chmod(0o755)
+            record = dict(path=str(p), size=4, sha256=m.sha(b'file'))
+            with patch.object(Path, 'lstat', return_value=other.lstat()):
+                with self.assertRaisesRegex(RuntimeError, 'identity'):
+                    m.verify_executable(record)
+            p.unlink()
+            p.symlink_to(other)
+            with self.assertRaisesRegex(RuntimeError, 'io'):
+                m.verify_executable(record)
+            other.chmod(0o644)
+            with self.assertRaisesRegex(RuntimeError, 'type_or_mode'):
+                m.verify_executable(dict(record, path=str(other)))
+
     def test_symlink_and_hash_drift_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
             p = Path(folder)/'live'; p.write_bytes(b'old'); link = Path(folder)/'link'; link.symlink_to(p)
@@ -172,9 +219,17 @@ class Health(unittest.TestCase):
 
 
 class Restart(unittest.TestCase):
+    def test_successful_command_without_new_service_invocation_rejected(self):
+        for after in ('a'*32, '', '0'*32):
+            with patch.object(m, 'command', side_effect=['a'*32, '', after]), patch.object(m, 'event'):
+                with self.assertRaisesRegex(RuntimeError, 'new_service_invocation_required'):
+                    m.verified_restart('pihole-FTL.service', ['/usr/local/bin/pihole','restartdns'], True)
+
     def test_full_restart_order_with_direct_dns_before_pihole(self):
         events = []
         def cmd(argv, **kwargs):
+            if 'InvocationID' in argv:
+                return format(len(events)+1, '032x')
             events.append(argv)
             return 'ActiveState=active\nSubState=running\nMainPID=123\nResult=success\n'
         node = {'before_checks': checks(), 'candidate_checks': checks()}
@@ -189,6 +244,8 @@ class Restart(unittest.TestCase):
         for bad_state in (True, False):
             events = []
             def cmd(argv, **kwargs):
+                if 'InvocationID' in argv:
+                    return format(len(events)+1, '032x')
                 events.append(argv)
                 return 'ActiveState=failed\n' if bad_state else 'ActiveState=active\nSubState=running\nMainPID=123\nResult=success\n'
             with patch.object(m, 'command', side_effect=cmd), patch.object(m, 'check_dns', side_effect=RuntimeError('bad dns')):

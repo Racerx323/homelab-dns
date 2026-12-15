@@ -186,6 +186,17 @@ service/restart configuration. Capture the journal cursor and current health on
 each node. Use `pi` with existing SSH credentials and strict host-key verification.
 Do not collect control private keys or unrestricted configuration archives.
 
+For each executable bound in a new operation, retain the exact path,
+size in bytes and SHA-256 from the same installed file. Check each node
+against the [executable verifier](../scripts/apply-host-records.py) before
+sealing. It requires an executable regular file of 1 byte to 32 MiB,
+reads at most 64 KiB per chunk and checks file identity throughout.
+The configuration and backup limit remains 8 MiB. Reassess these bounds
+when the package or executable inventory changes. If a check fails,
+compare the reported basename and reason with the private measurement.
+For an I/O failure the observed number is the OS error number.
+Reconcile the installed file before rebuilding. Never omit a failed input.
+
 Confirm which node currently owns both DNS VIPs and that the peer is healthy
 and serving. Names and HA preference do not prove active role. The operator
 confirms no Unbound local-zone synchronization; do not require Caddy synchronization
@@ -244,6 +255,14 @@ handled by the reviewed HA gate.
    Use `sudo pihole restartdns` on the installed v5 nodes; verify the equivalent
    full restart for other versions. Both restarts are mandatory for apply and
    rollback under [repository policy](../../AGENTS.md#unbound-local-zone-changes).
+   On apply and restoration, inspect the
+   [node transaction](../scripts/apply-host-records.py) restart events.
+   Require a new nonzero systemd InvocationID for each service after its
+   command returns successfully. Pair each restart_begin with restart_returned
+   by unit and restoration flag. An unchanged ID can indicate a reload or
+   ineffective restart. Stop on missing evidence, check the service journal
+   and verify recovery before advancing. Requalify this check if either unit
+   or the Pi-hole restart implementation changes.
 6. Verify healthy Unbound/Pi-hole/Keepalived on both nodes and coherent VIP ownership,
    loopback-only Unbound listeners and baseline DNS health. Query all reviewed changed records
    directly through that node's IPv4 and IPv6 Pi-hole endpoints. Also query its

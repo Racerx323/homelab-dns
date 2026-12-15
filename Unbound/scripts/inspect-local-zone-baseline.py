@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Read-only paired-baseline input capture; no validation against an old zone."""
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -33,7 +34,23 @@ def command(argv):
         raise ValueError('read-only command failed or exceeded bound')
 
 
-def collect(helper, expected, names=NAMES):
+def queries(expected, names, paired):
+    endpoints = [('127.0.0.1', '5335'), ('::1', '5335')]
+    endpoints.extend((a, '53') for a in HOSTS[expected])
+    records = [(name, kind) for name in names for kind in ('A', 'AAAA')]
+    if paired:
+        endpoints.extend((a, '53') for a in ('10.1.0.55', 'fd36:5aa8:6971:1::55'))
+        records.extend((ipaddress.ip_address(a).reverse_pointer+'.', 'PTR')
+                       for a in ('10.1.0.56', 'fd36:5aa8:6971:1::56'))
+        records.append(('example.com.', 'A'))
+    for address, port in endpoints:
+        for name, kind in records:
+            yield ['/usr/bin/dig', '-r', '@'+address, '-p', port, name, kind,
+                   '+time=2', '+tries=1', '+ignore', '+nosearch', '+nocookie',
+                   '+noall', '+comments', '+answer', '+authority']
+
+
+def collect(helper, expected, names=NAMES, paired=False):
     before = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
     actual = socket.gethostname().split('.')[0]
     emit('identity', {'hostname':actual,'boot_id':before})
@@ -43,21 +60,39 @@ def collect(helper, expected, names=NAMES):
     raw, meta = helper.read_file(helper.FRAGMENT)
     emit('configuration', {'fragment':raw.decode(),'metadata':meta,
                           'expanded':expanded.decode(),'files':files,'edges':edges})
-    for name in ('/usr/sbin/unbound-checkconf', '/usr/bin/systemctl', '/usr/bin/dig', '/usr/local/bin/pihole'):
+    binaries = ('/usr/sbin/unbound-checkconf', '/usr/bin/systemctl', '/usr/bin/dig', '/usr/local/bin/pihole')
+    if paired:
+        binaries += ('/usr/sbin/unbound', '/usr/bin/pihole-FTL')
+    for name in binaries:
         # Native binaries may use platform symlinks; hash the resolved installed object.
         resolved=Path(name).resolve(strict=True)
         with resolved.open('rb') as stream:
+            size=os.fstat(stream.fileno()).st_size
             digest=hashlib.file_digest(stream,'sha256').hexdigest()
-        emit('binary', {'path':name,'resolved':str(resolved),'sha256':digest})
+        emit('binary', {'path':name,'resolved':str(resolved),'sha256':digest,'size':size})
     command(['/usr/sbin/unbound-checkconf','/etc/unbound/unbound.conf'])
     command(['/usr/sbin/ip','-j','address','show'])
     command(['/usr/bin/systemctl','show','unbound.service','pihole-FTL.service','keepalived.service','caddy.service',
              '--property=Id,LoadState,ActiveState,SubState,MainPID,InvocationID,Result'])
-    for address,port in [('127.0.0.1','5335'),('::1','5335'),*((a,'53') for a in HOSTS[expected])]:
-        for name in names:
-            for kind in ('A','AAAA'):
-                command(['/usr/bin/dig','@'+address,'-p',port,name,kind,'+time=2','+tries=1',
-                         '+ignore','+nosearch','+nocookie','+noall','+comments','+answer'])
+    if paired:
+        services = ('unbound.service', 'pihole-FTL.service', 'keepalived.service', 'caddy.service')
+        command(['/usr/sbin/unbound', '-V'])
+        command(['/usr/bin/journalctl', '--no-pager', '-n', '0', '--show-cursor'])
+        command(['/usr/bin/systemctl', 'show', *services,
+                 '--property=Id,FragmentPath,DropInPaths,Restart,TimeoutStartUSec,TimeoutStopUSec'])
+        try:
+            versions = helper.read_file('/etc/pihole/versions')[0]
+        except (OSError, ValueError) as error:
+            emit('versions', {'unavailable': type(error).__name__})
+        else:
+            settings = helper.control_projection(versions)['selected_settings']
+            emit('versions', [row['text'] for row in settings if row['text'].startswith(('CORE_VERSION=', 'FTL_VERSION='))])
+    for argv in queries(expected, names, paired):
+        command(argv)
+    if paired:
+        command(['/usr/sbin/ip', '-j', 'address', 'show'])
+        command(['/usr/bin/systemctl', 'show', *services,
+                 '--property=Id,LoadState,ActiveState,SubState,MainPID,InvocationID,Result'])
     final_expanded, final_files, final_edges = helper.config_graph()
     after=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
     emit('continuity', {'boot_id':after,'config_same':(expanded,files,edges)==(final_expanded,final_files,final_edges)})
@@ -97,7 +132,7 @@ def main():
     payload=("import types\n__name__='zone_capture'\n"+
              "scope={'__name__':'zone_helpers'}\nexec(compile("+repr((root/'helper.py').read_bytes())+",'helper.py','exec'),scope)\n"+
              "exec(compile("+repr((root/'worker.py').read_bytes())+",'worker.py','exec'))\n"+
-             "collect(types.SimpleNamespace(**scope),"+repr(target['hostname'])+","+repr(target.get('names', NAMES))+")\n").encode()
+             "collect(types.SimpleNamespace(**scope),"+repr(target['hostname'])+","+repr(target.get('names', NAMES))+","+repr(target.get('paired', False))+")\n").encode()
     options=['BatchMode=yes','StrictHostKeyChecking=yes','HostKeyAlgorithms=ssh-ed25519',
              'UpdateHostKeys=no','ProxyCommand=none','ProxyJump=none','ControlMaster=no',
              'ControlPath=none','ClearAllForwardings=yes','ForwardAgent=no','ForwardX11=no',

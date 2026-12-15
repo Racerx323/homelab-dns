@@ -79,6 +79,12 @@ def snapshot_failure(label, kind, returncode=None, stdout=b'', stderr=b'', errno
             b'dns_answer_or_rcode_mismatch', b'public_resolution_unhealthy',
             b'snapshot_service_or_vip_drift', b'caddy_service_unhealthy_or_changed'}:
         hint = match[1].decode('ascii')
+    detail = re.search(
+        rb'^RuntimeError: executable_check: (dig|pihole-FTL|systemctl|pihole|unbound|unbound-checkconf) '
+        rb'(size_policy|type_or_mode|size|short_read|growth|io|identity|checksum) '
+        rb'expected=(-?[0-9]{1,19}) observed=(-?[0-9]{1,19})$', stderr[:65536], re.M)
+    if detail:
+        hint = detail[0].decode('ascii').removeprefix('RuntimeError: ')
     return RuntimeError('snapshot_failed: '+json.dumps({
         'node': label if label in ('primary', 'secondary') else 'unknown',
         'kind': kind, 'expected_exit': 0, 'observed_exit': returncode,

@@ -141,10 +141,12 @@ subprocess.run(['systemctl','restart','unbound','pihole-FTL','keepalived'],check
 from pathlib import Path
 paths=['/etc/unbound/unbound.conf',DEST]
 files={p:{'sha256':hashlib.sha256(Path(p).read_bytes()).hexdigest(),'uid':Path(p).stat().st_uid,'gid':Path(p).stat().st_gid,'mode':Path(p).stat().st_mode&0o777} for p in paths}
-print(json.dumps({'hostname':socket.gethostname(),'boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip(),'files':files}))
+binary=Path('/usr/sbin/unbound')
+bound={'path':str(binary),'size':binary.stat().st_size,'sha256':hashlib.sha256(binary.read_bytes()).hexdigest()}
+print(json.dumps({'hostname':socket.gethostname(),'boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip(),'files':files,'binaries':{'unbound':bound}}))
 '''
             node = json.loads(self.python(label, 'DEST='+repr(DEST)+'\n'+script).stdout)
-            node.update(backup_directory='/var/lib/zone-test/'+case, binaries={}, addresses=['10.1.0.'+suffix, 'fd36:5aa8:6971:1::'+suffix],
+            node.update(backup_directory='/var/lib/zone-test/'+case, addresses=['10.1.0.'+suffix, 'fd36:5aa8:6971:1::'+suffix],
                 before_checks=self.checks(suffix, False), candidate_checks=self.checks(suffix, True), expanded_sha256=sha(MAIN.replace(b'include: "/etc/unbound/unbound.conf.d/pihole-local-zone.conf"', CANDIDATE)))
             nodes[label] = node
         self.operation = {'policy': 'atomic-zone-full-restart-v2', 'target_path': DEST, 'candidate_sha256': sha(CANDIDATE), 'nodes': nodes,
