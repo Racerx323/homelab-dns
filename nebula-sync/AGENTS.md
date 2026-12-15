@@ -2,6 +2,10 @@
 
 This subproject builds and maintains a Debian Linux source-build installer for Nebula-Sync.
 
+Read the [parent DNS rules](../AGENTS.md) before working here if absent
+from context. This installer belongs to the DNS checkout. Do not create a
+nested Git marker for empty-directory tracking.
+
 ## Documentation Hierarchy
 
 - `README.md` is the high-level user and maintainer guide.
