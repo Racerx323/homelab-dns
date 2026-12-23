@@ -1,5 +1,11 @@
 # Unbound deployment history
 
+## December 22 Apprise proxy DNS
+
+Accepted apprise-dns-20261222-v1. At 10:27–10:29 CST the approved runner verified the pair, applied .54 before .53 and passed both subsequent gates. Both hosts validated their expanded inputs and restarted Unbound then Pi-hole DNS. The gates observed all linked VIPs on .53. The new A and AAAA point to the proxy VIPs. Canonical reverse answers and public and local controls passed. Nautobot resolved both addresses and verified TLS as the service user. No recovery, Caddy change or sender activation.
+
+Keep each original in /var/backups/apprise-dns-20261222-v1. DNS retains the private apprise-dns.iCnrjbZw package and five phase receipts through publication and authorized archival. The attempt is consumed. Use the accepted local-zone file for rebuilds.
+
 ## December 7 Nautobot proxy DNS publication
 
 Both resolvers accepted the Nautobot A and AAAA records for the proxy VIPs.

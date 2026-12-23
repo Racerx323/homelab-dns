@@ -446,3 +446,9 @@ fixtures, stand-ins or simulated failover testing. Use the retained qualificatio
 real sealed-input validation and brief live checks in the approved change.
 The exact pending archive is listed in the
 [NTP prerequisite review](ntp1-ipv6-prerequisite-review.md#sealed-deployment-ready-for-approval).
+
+## Apprise weekly sender readiness
+
+December 22, 2026. [Notification W-015](https://github.com/Racerx323/homelab-notification/blob/main/changes/2026-12-19-fleet-notification-security/WORK.md) requested the weekly name. Both active zones matched source. Direct Unbound and Pi-hole on both hosts and the consumer's default resolver returned NXDOMAIN for A and AAAA. All four linked VIPs were on A. [Candidate](../configs/candidates/apprise-local-zone.conf) adds only the two forward records for apprise.local.theama.co. Expect NOERROR with exactly 10.1.0.56 and fd36:5aa8:6971:1::56 respectively, TTL 300 before caching. Preserve both canonical proxy PTRs.
+
+[Accepted December 22](../HISTORY.md#december-22-apprise-proxy-dns). Never reapply the additions. For a future change bind fresh paired readiness including include and executable identities and negative-cache behavior. Use the existing transaction on the current non-owner first. After each atomic replacement or restoration validate configuration, restart Unbound then Pi-hole DNS and verify peer health and all linked VIPs. Check each changed node directly and through Pi-hole. Expect the old answers on the untouched peer and the current owner's answers on the VIPs. Check unrelated controls, both VIP families and [Nautobot service-user resolution and TLS](https://github.com/Racerx323/homelab-server-configs/blob/main/Nautobot/docs/OPERATIONS.md#weekly-checker-transport) before returning acceptance. On divergence stop progression and use approved recovery to restore only changed nodes. Never change Caddy or force failover here.
