@@ -452,3 +452,21 @@ The exact pending archive is listed in the
 December 22, 2026. [Notification W-015](https://github.com/Racerx323/homelab-notification/blob/main/changes/2026-12-19-fleet-notification-security/WORK.md) requested the weekly name. Both active zones matched source. Direct Unbound and Pi-hole on both hosts and the consumer's default resolver returned NXDOMAIN for A and AAAA. All four linked VIPs were on A. [Candidate](../configs/candidates/apprise-local-zone.conf) adds only the two forward records for apprise.local.theama.co. Expect NOERROR with exactly 10.1.0.56 and fd36:5aa8:6971:1::56 respectively, TTL 300 before caching. Preserve both canonical proxy PTRs.
 
 [Accepted December 22](../HISTORY.md#december-22-apprise-proxy-dns). Never reapply the additions. For a future change bind fresh paired readiness including include and executable identities and negative-cache behavior. Use the existing transaction on the current non-owner first. After each atomic replacement or restoration validate configuration, restart Unbound then Pi-hole DNS and verify peer health and all linked VIPs. Check each changed node directly and through Pi-hole. Expect the old answers on the untouched peer and the current owner's answers on the VIPs. Check unrelated controls, both VIP families and [Nautobot service-user resolution and TLS](https://github.com/Racerx323/homelab-server-configs/blob/main/Nautobot/docs/OPERATIONS.md#weekly-checker-transport) before returning acceptance. On divergence stop progression and use approved recovery to restore only changed nodes. Never change Caddy or force failover here.
+
+## W-045 Android administration
+
+Keep the [mobile addition](../configs/candidates/apprise-mobile-local-zone.conf)
+outside the deployed zone. [Notification W-045](https://github.com/Racerx323/homelab-notification/blob/main/changes/2026-12-19-fleet-notification-security/RESULT.md#w-045-default-lan)
+must verify trusted mobile TLS on both proxies without a client password
+from Default LAN (VLAN 1) over both families, backend authentication and denial of
+non-LAN sources before publication.
+
+December 25. The maintained zone plus both candidate records passed
+isolated Unbound validation and direct queries over IPv4 and IPv6.
+Expect one A at 10.1.0.56 and one AAAA at fd36:5aa8:6971:1::56,
+both with NOERROR and a 300-second TTL. Keep the existing
+dual-stack Apprise answers and canonical proxy PTRs. Recheck absence,
+aliases, current zone bytes and negative cache lifetime before staging.
+Use the two-node procedure above. On recovery restore the prior zone,
+repeat both restarts per affected node and check the original answers.
+No active zone, DNS service or VIP changed.
